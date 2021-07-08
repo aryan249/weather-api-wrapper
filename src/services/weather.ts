@@ -1,14 +1,14 @@
 import axios from "axios";
+import { config } from "../config";
 import { WeatherData, ForecastData, ForecastEntry } from "../types";
 
 const BASE_URL = "https://api.openweathermap.org/data/2.5";
 
 function getApiKey(): string {
-  const key = process.env.OPENWEATHER_API_KEY;
-  if (!key) {
+  if (!config.openWeatherApiKey) {
     throw new Error("OPENWEATHER_API_KEY is not set");
   }
-  return key;
+  return config.openWeatherApiKey;
 }
 
 export async function fetchCurrentWeather(city: string): Promise<WeatherData> {
