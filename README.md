@@ -1,25 +1,27 @@
 # Weather API
 
-TypeScript REST API wrapping the OpenWeatherMap free API with Redis caching and rate limiting.
+TypeScript REST API wrapping the OpenWeatherMap free API with Redis caching, rate limiting, and production-ready middleware.
 
 ## Tech Stack
 
-- Node.js + Express + TypeScript
-- Redis for caching and rate limiting
-- Docker Compose for local development
+- **Runtime:** Node.js 20 + Express + TypeScript
+- **Caching:** Redis 7 with configurable TTL
+- **Security:** Helmet, CORS, rate limiting
+- **Observability:** Morgan request logging, request ID tracing
+- **Infrastructure:** Docker Compose, GitHub Actions CI
 
 ## Setup
 
 ### Prerequisites
 
-- Node.js 20+
-- Redis (or Docker)
+- Node.js 20+ (see `.nvmrc`)
+- Redis 7+ (or Docker)
 - [OpenWeatherMap API key](https://openweathermap.org/appid) (free tier)
 
 ### Local Development
 
 ```bash
-# Clone and install
+# Install dependencies
 npm install
 
 # Configure environment
@@ -29,9 +31,21 @@ cp .env.example .env
 # Start with Docker (includes Redis)
 docker compose up
 
-# Or run directly (requires local Redis)
+# Or run directly (requires local Redis on port 6379)
 npm run dev
 ```
+
+### Available Scripts
+
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Start dev server with hot reload |
+| `npm run build` | Compile TypeScript to `dist/` |
+| `npm start` | Run compiled production build |
+| `npm run lint` | Run ESLint |
+| `npm run lint:fix` | Auto-fix ESLint issues |
+| `npm run format` | Format code with Prettier |
+| `npm run format:check` | Check formatting |
 
 ## API Endpoints
 
@@ -67,13 +81,12 @@ GET /weather/:city/forecast
 
 Returns 3-hour interval forecast entries for the next 5 days.
 
-### Clear City Cache
+### Cache Management
 
 ```
-GET /cache/clear/:city
+GET /cache/stats        # Redis memory usage and key count
+GET /cache/clear/:city  # Clear cached data for a city
 ```
-
-Clears all cached weather and forecast data for the given city.
 
 ### Health Check
 
@@ -81,23 +94,64 @@ Clears all cached weather and forecast data for the given city.
 GET /health
 ```
 
+Returns service health with Redis connectivity status. Returns `503` if Redis is unreachable.
+
+## Configuration
+
+All settings are configurable via environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENWEATHER_API_KEY` | — | Required. Your OpenWeatherMap API key |
+| `REDIS_URL` | `redis://localhost:6379` | Redis connection URL |
+| `PORT` | `3000` | Server port |
+| `NODE_ENV` | `development` | Environment mode |
+| `CORS_ORIGIN` | `*` | Allowed CORS origin |
+| `CACHE_TTL` | `600` | Cache expiration in seconds |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window (ms) |
+| `RATE_LIMIT_MAX` | `10` | Max requests per window per IP |
+
 ## Caching
 
-- All weather and forecast responses are cached in Redis for **10 minutes**
+- All weather and forecast responses are cached in Redis (default **10 minutes**)
 - The `cached` field in responses indicates whether data came from cache
 - Use `/cache/clear/:city` to manually invalidate
+- Use `/cache/stats` to monitor Redis usage
 
 ## Rate Limiting
 
-- **10 requests per minute** per IP address
-- Rate limit state stored in Redis
-- Returns `429 Too Many Requests` when exceeded
+- **10 requests per minute** per IP address (configurable)
+- Rate limit state stored in Redis for distributed consistency
+- Returns `429 Too Many Requests` with `Retry-After` header when exceeded
 
 ## Error Responses
 
 | Status | Meaning |
 |--------|---------|
-| 404 | City not found |
+| 400 | Invalid city name |
 | 401 | Invalid API key |
+| 404 | City not found / route not found |
 | 429 | Rate limit exceeded |
 | 500 | Server error |
+| 503 | Service degraded (Redis down) |
+
+## Project Structure
+
+```
+src/
+├── config/          # Centralized environment configuration
+├── controllers/     # Request handlers (weather, health, cache)
+├── middleware/       # Express middleware stack
+│   ├── compression  # Response compression
+│   ├── cors         # Cross-origin resource sharing
+│   ├── errorHandler # Global error handler
+│   ├── logger       # HTTP request logging
+│   ├── notFound     # 404 catch-all
+│   ├── rateLimiter  # Redis-backed rate limiting
+│   ├── requestId    # Distributed request tracing
+│   ├── security     # Helmet security headers
+│   └── validateCity # Input validation
+├── routes/          # Route definitions
+├── services/        # Business logic (Redis, weather API, shutdown)
+└── types/           # TypeScript interfaces
+```
