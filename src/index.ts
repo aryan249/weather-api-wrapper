@@ -3,13 +3,16 @@ import express from "express";
 import { connectRedis } from "./services/redis";
 import { setupGracefulShutdown } from "./services/shutdown";
 import routes from "./routes";
-import { rateLimiter } from "./middleware/rateLimiter";
-import { errorHandler } from "./middleware/errorHandler";
-import { corsMiddleware } from "./middleware/cors";
-import { requestLogger } from "./middleware/logger";
-import { securityHeaders } from "./middleware/security";
-import { compressResponse } from "./middleware/compression";
-import { requestId } from "./middleware/requestId";
+import {
+  rateLimiter,
+  errorHandler,
+  corsMiddleware,
+  requestLogger,
+  securityHeaders,
+  compressResponse,
+  requestId,
+  notFound,
+} from "./middleware";
 
 const app = express();
 
@@ -26,6 +29,9 @@ app.use(rateLimiter);
 
 // Routes
 app.use(routes);
+
+// 404 handler
+app.use(notFound);
 
 // Error handling (must be last)
 app.use(errorHandler);
