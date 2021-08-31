@@ -1,6 +1,10 @@
 import axios from "axios";
 import { config } from "../config";
 import { WeatherData, ForecastData, ForecastEntry } from "../types";
+import {
+  OpenWeatherCurrentResponse,
+  OpenWeatherForecastResponse,
+} from "../types/weather";
 
 const BASE_URL = "https://api.openweathermap.org/data/2.5";
 
@@ -12,13 +16,16 @@ function getApiKey(): string {
 }
 
 export async function fetchCurrentWeather(city: string): Promise<WeatherData> {
-  const response = await axios.get(`${BASE_URL}/weather`, {
-    params: {
-      q: city,
-      appid: getApiKey(),
-      units: "metric",
-    },
-  });
+  const response = await axios.get<OpenWeatherCurrentResponse>(
+    `${BASE_URL}/weather`,
+    {
+      params: {
+        q: city,
+        appid: getApiKey(),
+        units: "metric",
+      },
+    }
+  );
 
   const data = response.data;
   return {
@@ -34,16 +41,19 @@ export async function fetchCurrentWeather(city: string): Promise<WeatherData> {
 }
 
 export async function fetchForecast(city: string): Promise<ForecastData> {
-  const response = await axios.get(`${BASE_URL}/forecast`, {
-    params: {
-      q: city,
-      appid: getApiKey(),
-      units: "metric",
-    },
-  });
+  const response = await axios.get<OpenWeatherForecastResponse>(
+    `${BASE_URL}/forecast`,
+    {
+      params: {
+        q: city,
+        appid: getApiKey(),
+        units: "metric",
+      },
+    }
+  );
 
   const data = response.data;
-  const entries: ForecastEntry[] = data.list.map((item: any) => ({
+  const entries: ForecastEntry[] = data.list.map((item) => ({
     datetime: item.dt_txt,
     temperature: item.main.temp,
     feels_like: item.main.feels_like,
