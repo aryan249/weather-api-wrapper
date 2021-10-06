@@ -1,8 +1,7 @@
 import { createClient } from "redis";
+import { config } from "../config";
 
-const redisUrl = process.env.REDIS_URL || "redis://localhost:6379";
-
-export const redisClient = createClient({ url: redisUrl });
+export const redisClient = createClient({ url: config.redisUrl });
 
 redisClient.on("error", (err) => {
   console.error("Redis connection error:", err.message);
