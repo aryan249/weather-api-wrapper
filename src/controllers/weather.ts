@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import { fetchCurrentWeather, fetchForecast } from "../services/weather";
 import { getCache, setCache, deleteCache } from "../services/redis";
+import { config } from "../config";
 import { WeatherData, ForecastData, ApiResponse } from "../types";
 
-const CACHE_TTL = 600; // 10 minutes
+const CACHE_TTL = config.cacheTtl;
 
 export async function getCurrentWeather(
   req: Request,
