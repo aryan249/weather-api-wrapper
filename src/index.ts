@@ -1,7 +1,8 @@
 import { config } from "./config";
 import express from "express";
 import { connectRedis } from "./services/redis";
-import weatherRoutes from "./routes/weather";
+import { setupGracefulShutdown } from "./services/shutdown";
+import routes from "./routes";
 import { rateLimiter } from "./middleware/rateLimiter";
 import { errorHandler } from "./middleware/errorHandler";
 import { corsMiddleware } from "./middleware/cors";
@@ -24,12 +25,7 @@ app.use(express.json());
 app.use(rateLimiter);
 
 // Routes
-app.use(weatherRoutes);
-
-// Health check
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok", uptime: process.uptime() });
-});
+app.use(routes);
 
 // Error handling (must be last)
 app.use(errorHandler);
@@ -37,9 +33,10 @@ app.use(errorHandler);
 async function start() {
   try {
     await connectRedis();
-    app.listen(config.port, () => {
+    const server = app.listen(config.port, () => {
       console.log(`Server running on port ${config.port} [${config.nodeEnv}]`);
     });
+    setupGracefulShutdown(server);
   } catch (err) {
     console.error("Failed to start server:", err);
     process.exit(1);
