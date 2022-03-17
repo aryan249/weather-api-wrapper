@@ -4,11 +4,12 @@ import {
   getForecast,
   clearCityCache,
 } from "../controllers/weather";
+import { validateCity } from "../middleware/validateCity";
 
 const router = Router();
 
-router.get("/weather/:city", getCurrentWeather);
-router.get("/weather/:city/forecast", getForecast);
-router.get("/cache/clear/:city", clearCityCache);
+router.get("/weather/:city", validateCity, getCurrentWeather);
+router.get("/weather/:city/forecast", validateCity, getForecast);
+router.get("/cache/clear/:city", validateCity, clearCityCache);
 
 export default router;
